@@ -35,7 +35,8 @@ for active role grants, JSONB audit payloads, and schema migrations.
 
 ## Real authentication and authorization
 
-`X-User-Id` is only a prototype identity shim. A production request would:
+`X-User-Id` plus `X-Role-Type` are only a prototype identity-context shim. A
+production request would:
 
 1. Validate an OIDC/JWT session at the gateway or API.
 2. Resolve the token subject to an Almaa user.
@@ -69,4 +70,3 @@ export, and legal-hold policies should be configurable by district.
 - support impersonation with explicit reason and audit markers
 - accessibility review and keyboard-complete workflows
 - managed PostgreSQL, migrations, observability, and rate limits
-

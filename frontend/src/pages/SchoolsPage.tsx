@@ -9,7 +9,7 @@ import { useApi } from "../hooks/useApi";
 import { School } from "../types";
 
 export function SchoolsPage() {
-  const { user, isDistrictAdmin } = useAuth();
+  const { identity, isDistrictAdmin } = useAuth();
   const { data, loading, error, reload } = useApi<School[]>("/api/schools");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -21,7 +21,7 @@ export function SchoolsPage() {
     setSaving(true);
     setFormError("");
     try {
-      await api("/api/schools", { method: "POST", body: JSON.stringify(values) }, user!.id);
+      await api("/api/schools", { method: "POST", body: JSON.stringify(values) }, identity!);
       setOpen(false);
       await reload();
     } catch (err) {
@@ -85,4 +85,3 @@ export function SchoolsPage() {
     </>
   );
 }
-

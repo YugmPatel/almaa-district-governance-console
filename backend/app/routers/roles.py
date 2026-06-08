@@ -7,7 +7,7 @@ from ..audit_service import write_audit
 from ..auth import get_current_user_from_header
 from ..database import get_db
 from ..models import School, StaffRole, User
-from ..permissions import can_grant_role, has_role, school_ids
+from ..permissions import can_grant_role, district_ids, has_role, school_ids
 from ..schemas import RoleCreate, RoleOut
 
 
@@ -42,14 +42,18 @@ def grant_role(
     user = db.get(User, payload.user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
-    if payload.school_id and not db.get(School, payload.school_id):
+    district_id = next(iter(district_ids(current_user)))
+    school = db.get(School, payload.school_id) if payload.school_id else None
+    if payload.school_id and not school:
         raise HTTPException(status_code=404, detail="School not found.")
+    if school and school.district_id != district_id:
+        raise HTTPException(status_code=403, detail="School is outside your district scope.")
     duplicate = (
         db.query(StaffRole)
         .filter(
             StaffRole.user_id == payload.user_id,
             StaffRole.role_type == payload.role_type,
-            StaffRole.district_id == payload.district_id,
+            StaffRole.district_id == district_id,
             StaffRole.school_id == payload.school_id,
         )
         .first()
@@ -59,7 +63,10 @@ def grant_role(
     role = StaffRole(
         id=f"role_{uuid.uuid4().hex[:10]}",
         created_by=current_user.id,
-        **payload.model_dump(),
+        user_id=payload.user_id,
+        role_type=payload.role_type,
+        district_id=district_id,
+        school_id=payload.school_id,
     )
     db.add(role)
     write_audit(
@@ -70,7 +77,12 @@ def grant_role(
         resource_id=role.id,
         resource_name=f"{user.name}: {role.role_type}",
         school_id=role.school_id,
-        after=payload.model_dump(),
+        after={
+            "user_id": payload.user_id,
+            "role_type": payload.role_type,
+            "district_id": district_id,
+            "school_id": payload.school_id,
+        },
     )
     db.commit()
     return (
@@ -112,4 +124,3 @@ def revoke_role(
     )
     db.delete(role)
     db.commit()
-

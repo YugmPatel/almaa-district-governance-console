@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 
@@ -5,8 +7,8 @@ from ..audit_service import write_audit
 from ..auth import get_current_user_from_header
 from ..database import get_db
 from ..models import AcademicTerm, ClassRoom, School, StaffRole, User
-from ..permissions import can_transfer_class, has_role, school_ids
-from ..schemas import ClassAssign, ClassOut, ClassTransfer
+from ..permissions import can_transfer_class, district_ids, has_role, require_district_admin, school_ids
+from ..schemas import ClassAssign, ClassCreate, ClassOut, ClassTransfer
 
 
 router = APIRouter(prefix="/api/classes", tags=["classes"])
@@ -37,6 +39,54 @@ def list_classes(
     else:
         query = query.filter(ClassRoom.teacher_id == current_user.id)
     return query.order_by(ClassRoom.name).all()
+
+
+@router.post("", response_model=ClassOut, status_code=201)
+def create_class(
+    payload: ClassCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_from_header),
+):
+    require_district_admin(current_user)
+    district_id = next(iter(district_ids(current_user)))
+    teacher = db.get(User, payload.teacher_id) if payload.teacher_id else None
+    school = db.get(School, payload.school_id) if payload.school_id else None
+    term = db.get(AcademicTerm, payload.term_id) if payload.term_id else None
+    if payload.teacher_id and not teacher:
+        raise HTTPException(status_code=404, detail="Teacher not found.")
+    if teacher and not db.query(StaffRole).filter(
+        StaffRole.user_id == teacher.id,
+        StaffRole.role_type == "teacher",
+        StaffRole.district_id == district_id,
+    ).first():
+        raise HTTPException(status_code=400, detail="Selected owner must have a teacher role.")
+    if payload.school_id and not school:
+        raise HTTPException(status_code=404, detail="School not found.")
+    if payload.term_id and not term:
+        raise HTTPException(status_code=404, detail="Academic term not found.")
+    if school and school.district_id != district_id:
+        raise HTTPException(status_code=403, detail="School is outside your district scope.")
+    if term and term.district_id != district_id:
+        raise HTTPException(status_code=403, detail="Academic term is outside your district scope.")
+    classroom = ClassRoom(
+        id=f"class_{uuid.uuid4().hex[:10]}",
+        district_id=district_id,
+        status="active",
+        **payload.model_dump(),
+    )
+    db.add(classroom)
+    write_audit(
+        db,
+        actor=current_user,
+        action="class.created",
+        resource_type="class",
+        resource_id=classroom.id,
+        resource_name=classroom.name,
+        school_id=classroom.school_id,
+        after=payload.model_dump(),
+    )
+    db.commit()
+    return class_query(db).filter(ClassRoom.id == classroom.id).one()
 
 
 @router.patch("/{class_id}/assign", response_model=ClassOut)
@@ -127,4 +177,3 @@ def transfer_class(
     )
     db.commit()
     return class_query(db).filter(ClassRoom.id == class_id).one()
-

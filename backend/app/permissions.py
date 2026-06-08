@@ -68,12 +68,4 @@ def can_transfer_class(user: User, class_id: str, db: Session) -> bool:
 
 
 def can_grant_role(user: User, role_scope: dict[str, str | None]) -> bool:
-    if has_role(user, "district_admin"):
-        return True
-    if has_role(user, "school_admin"):
-        return (
-            role_scope.get("school_id") in school_ids(user)
-            and role_scope.get("role_type") not in {"district_admin", "curriculum_lead"}
-        )
-    return False
-
+    return has_role(user, "district_admin")

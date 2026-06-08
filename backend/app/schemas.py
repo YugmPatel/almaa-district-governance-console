@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 RoleType = Literal[
@@ -81,6 +81,35 @@ class UserOut(ORMModel):
     title: str
 
 
+class UserCreate(BaseModel):
+    first_name: str = Field(min_length=1)
+    last_name: str = Field(min_length=1)
+    email: EmailStr
+    role_type: RoleType | None = None
+    school_id: str | None = None
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("name is required")
+        return value
+
+    @model_validator(mode="after")
+    def validate_initial_role_scope(self):
+        if not self.role_type:
+            if self.school_id:
+                raise ValueError("school_id requires role_type")
+            return self
+        school_scoped = self.role_type in {"school_admin", "viewer"}
+        if school_scoped and not self.school_id:
+            raise ValueError(f"{self.role_type} requires school_id")
+        if not school_scoped and self.school_id:
+            raise ValueError(f"{self.role_type} does not accept school_id")
+        return self
+
+
 class RoleBrief(ORMModel):
     id: str
     role_type: str
@@ -100,10 +129,11 @@ class RoleCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_scope(self):
-        if self.role_type == "school_admin" and not self.school_id:
-            raise ValueError("school_admin requires school_id")
-        if self.role_type != "school_admin" and not self.district_id and not self.school_id:
-            raise ValueError("a district or school scope is required")
+        school_scoped = self.role_type in {"school_admin", "viewer"}
+        if school_scoped and not self.school_id:
+            raise ValueError(f"{self.role_type} requires school_id")
+        if not school_scoped and self.school_id:
+            raise ValueError(f"{self.role_type} does not accept school_id")
         return self
 
 
@@ -124,6 +154,23 @@ class ClassAssign(BaseModel):
     term_id: str
 
 
+class ClassCreate(BaseModel):
+    name: str = Field(min_length=1)
+    subject: str = Field(min_length=1)
+    grade_level: str = Field(min_length=1)
+    teacher_id: str | None = None
+    school_id: str | None = None
+    term_id: str | None = None
+
+    @field_validator("name", "subject", "grade_level")
+    @classmethod
+    def strip_required_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("field is required")
+        return value
+
+
 class ClassTransfer(BaseModel):
     new_teacher_id: str
     new_school_id: str | None = None
@@ -139,11 +186,11 @@ class ClassOut(ORMModel):
     name: str
     subject: str
     grade_level: str
-    teacher_id: str
+    teacher_id: str | None
     status: str
     school: SchoolOut | None
     term: TermOut | None
-    teacher: UserOut
+    teacher: UserOut | None
 
 
 class AuditOut(BaseModel):
@@ -175,4 +222,3 @@ class VerificationItem(BaseModel):
     description: str
     status: Literal["PASS", "FAIL"]
     evidence: str
-

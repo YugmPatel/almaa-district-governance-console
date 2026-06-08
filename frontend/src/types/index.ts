@@ -56,11 +56,11 @@ export interface Classroom {
   name: string;
   subject: string;
   grade_level: string;
-  teacher_id: string;
+  teacher_id: string | null;
   status: string;
   school: School | null;
   term: Term | null;
-  teacher: User;
+  teacher: User | null;
 }
 
 export interface AuditEvent {
@@ -93,4 +93,3 @@ export interface VerificationItem {
   status: "PASS" | "FAIL";
   evidence: string;
 }
-

@@ -10,7 +10,7 @@ workflows.
 
 ![Almaa District Governance Console Architecture](docs/images/architecture-overview.png)
 
-This prototype is structured as a standalone full-stack governance layer for Almaa EDU. The React admin console sends a mock `X-User-Id` identity header to the FastAPI backend. The backend applies role and scope checks before returning data or allowing mutations. SQLAlchemy models persist districts, schools, terms, users, staff roles, classes, and audit events in a local SQLite database.
+This prototype is structured as a standalone full-stack governance layer for Almaa EDU. The React admin console sends mock `X-User-Id` and `X-Role-Type` identity-context headers to the FastAPI backend. The backend applies role and scope checks before returning data or allowing mutations. SQLAlchemy models persist districts, schools, terms, users, staff roles, classes, and audit events in a local SQLite database.
 
 ## Why this matters for Almaa EDU
 
@@ -41,7 +41,7 @@ docs/           API, schema, integration, verification, and demo notes
 ```text
 React + TypeScript Admin Console
               |
-              | X-User-Id mock identity header
+              | X-User-Id + X-Role-Type context headers
               v
        FastAPI REST API
               |
@@ -58,7 +58,7 @@ React + TypeScript Admin Console
 
 - **Admin console:** Presents district governance workflows and role-aware
   controls without replacing Almaa's classroom experience.
-- **Mock identity header:** `X-User-Id` selects a seeded reviewer identity.
+- **Mock identity context:** `X-User-Id` and `X-Role-Type` select a seeded reviewer role context.
   It substitutes for authentication only, not authorization.
 - **FastAPI API:** Applies object-level permission checks and scoped query
   filtering before returning data or accepting a mutation.
@@ -136,9 +136,10 @@ clean submission state.
 | James Carter  | Teacher         | Class ownership scope                  |
 | Robin Chen    | Viewer          | Northview read-only                    |
 
-The selected user is stored in `localStorage` and sent as `X-User-Id` on API
-requests. This deliberately replaces authentication only; authorization is
-still enforced by the backend.
+The selected identity context is stored in `localStorage` and sent as
+`X-User-Id` plus `X-Role-Type` on API requests. This deliberately replaces
+authentication only; authorization and scope resolution are still enforced by
+the backend.
 
 ## Reviewer Quick Path
 
@@ -147,8 +148,9 @@ still enforced by the backend.
 2. Start the frontend with `npm run dev` from `frontend`, then open
    `http://localhost:5173`.
 3. Select **Dana Mitchell** as District Admin and review the district overview.
-4. Create or inspect schools and academic terms.
-5. Grant or inspect scoped staff roles.
+4. On **Staff roles**, add a staff member and optionally assign an initial
+   scoped role in the same flow.
+5. On **Classes**, add a class with optional teacher, school, and term.
 6. Assign an unplaced class, then transfer a class to another teacher with a
    professional reason.
 7. Open **Audit log** and confirm actor, resource, before/after values, and

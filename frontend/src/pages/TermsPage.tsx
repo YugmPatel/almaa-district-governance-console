@@ -9,7 +9,7 @@ import { useApi } from "../hooks/useApi";
 import { Term } from "../types";
 
 export function TermsPage() {
-  const { user, isDistrictAdmin } = useAuth();
+  const { identity, isDistrictAdmin } = useAuth();
   const { data, loading, error, reload } = useApi<Term[]>("/api/terms");
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -18,7 +18,7 @@ export function TermsPage() {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
     try {
-      await api("/api/terms", { method: "POST", body: JSON.stringify(values) }, user!.id);
+      await api("/api/terms", { method: "POST", body: JSON.stringify(values) }, identity!);
       setOpen(false);
       await reload();
     } catch (err) {
@@ -66,4 +66,3 @@ export function TermsPage() {
     </>
   );
 }
-

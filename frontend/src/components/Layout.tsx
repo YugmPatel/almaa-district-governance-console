@@ -1,11 +1,11 @@
 import { ChevronDown, LogOut, Shield } from "lucide-react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { RoleBadge } from "./RoleBadge";
+import { RoleBadge, roleLabel } from "./RoleBadge";
 import { Sidebar } from "./Sidebar";
 
 export function Layout() {
-  const { user, users, role, loading, selectUser } = useAuth();
+  const { user, identities, identity, role, loading, selectIdentity } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   if (loading) return <div className="grid min-h-screen place-items-center text-sm text-slate-500">Loading console...</div>;
@@ -25,12 +25,14 @@ export function Layout() {
             <div className="relative hidden sm:block">
               <select
                 className="appearance-none rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm font-semibold text-slate-700 outline-none"
-                value={user.id}
-                onChange={(event) => selectUser(event.target.value)}
-                aria-label="Switch mock user"
+                value={identity?.key ?? ""}
+                onChange={(event) => selectIdentity(event.target.value)}
+                aria-label="Switch identity context"
               >
-                {users.map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
+                {identities.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.user.name} — {roleLabel(item.role)}
+                  </option>
                 ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -51,4 +53,3 @@ export function Layout() {
     </div>
   );
 }
-

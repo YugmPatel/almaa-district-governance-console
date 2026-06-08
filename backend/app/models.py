@@ -95,12 +95,14 @@ class ClassRoom(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String, nullable=False)
     subject: Mapped[str] = mapped_column(String, nullable=False)
     grade_level: Mapped[str] = mapped_column(String, nullable=False)
-    teacher_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    teacher_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id"), index=True, nullable=True
+    )
     status: Mapped[str] = mapped_column(String, default="active")
 
     school: Mapped[School | None] = relationship()
     term: Mapped[AcademicTerm | None] = relationship()
-    teacher: Mapped[User] = relationship()
+    teacher: Mapped[User | None] = relationship()
     district: Mapped[District] = relationship()
 
 
@@ -124,4 +126,3 @@ class AuditEvent(Base):
 
     actor: Mapped[User] = relationship()
     school: Mapped[School | None] = relationship()
-

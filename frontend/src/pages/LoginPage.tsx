@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { RoleBadge } from "../components/RoleBadge";
 
 export function LoginPage() {
-  const { users, user, loading, selectUser } = useAuth();
+  const { identities, identity, loading, identityError, selectIdentity } = useAuth();
   const navigate = useNavigate();
 
   return (
@@ -43,42 +43,45 @@ export function LoginPage() {
             <p className="text-xs font-bold uppercase tracking-[.18em] text-forest-600">Prototype access</p>
             <h2 className="mt-3 text-3xl font-bold">Choose a governance role</h2>
             <p className="mt-3 text-sm leading-6 text-slate-500">
-              Select a seeded user to inspect the console through their real API-enforced scope.
+              Select a seeded identity context to inspect the console through its real API-enforced scope.
             </p>
             <div className="mt-7 space-y-2">
               {loading && <p className="text-sm text-slate-500">Loading mock users...</p>}
-              {users.map((item) => {
-                const role = item.roles?.[0]?.role_type;
-                const selected = item.id === user?.id;
+              {!loading && identityError && (
+                <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  Unable to load seeded role contexts. Confirm the backend is running on port 8001.
+                </p>
+              )}
+              {identities.map((item) => {
+                const selected = item.key === identity?.key;
                 return (
                   <button
-                    key={item.id}
-                    onClick={() => selectUser(item.id)}
+                    key={item.key}
+                    onClick={() => selectIdentity(item.key)}
                     className={`flex w-full items-center justify-between rounded-xl border p-4 text-left transition ${
                       selected ? "border-forest-500 bg-forest-50 ring-2 ring-forest-100" : "border-slate-200 hover:border-slate-300"
                     }`}
                   >
                     <div>
-                      <p className="font-semibold text-slate-800">{item.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">{item.title}</p>
+                      <p className="font-semibold text-slate-800">{item.user.name}</p>
+                      <p className="mt-1 text-xs text-slate-500">{item.user.title}</p>
                     </div>
-                    {role && <RoleBadge role={role} />}
+                    <RoleBadge role={item.role} />
                   </button>
                 );
               })}
             </div>
             <button
-              disabled={!user}
+              disabled={!identity}
               onClick={() => navigate("/")}
               className="btn-primary mt-6 w-full py-3"
             >
               Enter governance console <ArrowRight className="h-4 w-4" />
             </button>
-            <p className="mt-4 text-center text-xs text-slate-400">No password required. Prototype identity is sent as X-User-Id.</p>
+            <p className="mt-4 text-center text-xs text-slate-400">No password required. Prototype identity and role context are validated by the API.</p>
           </div>
         </section>
       </div>
     </div>
   );
 }
-
