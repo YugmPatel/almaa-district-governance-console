@@ -1,3 +1,8 @@
+from app.database import Base, SessionLocal, engine
+from app.models import District, User
+from app.seed import ensure_seeded
+
+
 def headers(user_id: str, role_type: str | None = None) -> dict[str, str]:
     result = {"X-User-Id": user_id}
     if role_type:
@@ -7,6 +12,54 @@ def headers(user_id: str, role_type: str | None = None) -> dict[str, str]:
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_ensure_seeded_populates_an_empty_database():
+    Base.metadata.drop_all(bind=engine)
+
+    assert ensure_seeded() is True
+
+    with SessionLocal() as db:
+        assert db.get(District, "district_redwood") is not None
+        users = db.query(User).all()
+        assert {user.name for user in users} == {
+            "Dana Mitchell",
+            "Marcus Lee",
+            "Elena Garcia",
+            "James Carter",
+            "Robin Chen",
+            "Priya Shah",
+        }
+        assert {
+            (user.name, role.role_type)
+            for user in users
+            for role in user.roles
+        } == {
+            ("Dana Mitchell", "district_admin"),
+            ("Marcus Lee", "school_admin"),
+            ("Elena Garcia", "teacher"),
+            ("James Carter", "teacher"),
+            ("Robin Chen", "viewer"),
+            ("Priya Shah", "curriculum_lead"),
+        }
+
+
+def test_ensure_seeded_preserves_existing_data():
+    with SessionLocal() as db:
+        db.add(
+            User(
+                id="user_reviewer_action",
+                name="Reviewer Created",
+                email="reviewer.created@redwood.edu",
+                title="Staff Member",
+            )
+        )
+        db.commit()
+
+    assert ensure_seeded() is False
+
+    with SessionLocal() as db:
+        assert db.get(User, "user_reviewer_action") is not None
 
 
 def test_mock_users_are_public_and_include_distinct_role_contexts(client):

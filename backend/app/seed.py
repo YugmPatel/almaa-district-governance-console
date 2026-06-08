@@ -6,10 +6,7 @@ from .database import Base, SessionLocal, engine
 from .models import AcademicTerm, AuditEvent, ClassRoom, District, School, StaffRole, User
 
 
-def seed(db: Session) -> None:
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
-
+def add_baseline_data(db: Session) -> None:
     district = District(
         id="district_redwood",
         name="Redwood Unified School District",
@@ -100,6 +97,21 @@ def seed(db: Session) -> None:
     ]
     db.add_all(events)
     db.commit()
+
+
+def seed(db: Session) -> None:
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    add_baseline_data(db)
+
+
+def ensure_seeded() -> bool:
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        if db.query(District).first() is not None:
+            return False
+        add_baseline_data(db)
+    return True
 
 
 def main():

@@ -1,16 +1,22 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .database import Base, engine
 from .routers import audit, auth_users, classes, dashboard, roles, schools, terms, verification
+from .seed import ensure_seeded
 
 
-Base.metadata.create_all(bind=engine)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    ensure_seeded()
+    yield
 
 app = FastAPI(
     title="Almaa District Governance API",
     version="1.0.0",
     description="District-scoped governance APIs for the Almaa EDU take-home prototype.",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -37,4 +43,3 @@ for router in [
     verification.router,
 ]:
     app.include_router(router)
-

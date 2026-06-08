@@ -83,7 +83,6 @@ Windows PowerShell:
 ```powershell
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m app.seed
 uvicorn app.main:app --reload --port 8001
 ```
 
@@ -92,9 +91,13 @@ macOS/Linux:
 ```bash
 source .venv/bin/activate
 pip install -r requirements.txt
-python -m app.seed
 uvicorn app.main:app --reload --port 8001
 ```
+
+On the first backend startup, the app creates the SQLite schema and inserts
+the clean baseline demo data automatically. Later restarts preserve staff,
+classes, role grants, transfers, and other demo actions created by the
+reviewer.
 
 OpenAPI documentation: `http://localhost:8001/docs`
 
@@ -143,11 +146,13 @@ the backend.
 
 ## Reviewer Quick Path
 
-1. Start the backend with `uvicorn app.main:app --reload --port 8001` from
-   `backend`.
-2. Start the frontend with `npm run dev` from `frontend`, then open
-   `http://localhost:5173`.
-3. Select **Dana Mitchell** as District Admin and review the district overview.
+1. From `backend`, install dependencies with `pip install -r requirements.txt`
+   and start the API with `uvicorn app.main:app --reload --port 8001`. The
+   baseline demo database is created automatically on first startup.
+2. From `frontend`, install dependencies with `npm install` and start the
+   console with `npm run dev`.
+3. Open `http://localhost:5173`, select **Dana Mitchell** as District Admin,
+   and enter the console.
 4. On **Staff roles**, add a staff member and optionally assign an initial
    scoped role in the same flow.
 5. On **Classes**, add a class with optional teacher, school, and term.
@@ -207,6 +212,49 @@ role and audit checks.
   backend policy still scopes any supported School Admin action to assigned
   schools.
 - Audit payloads are stored as JSON text for SQLite portability.
+
+## What I would build next
+
+If this feature were continued inside Almaa EDU, I would focus on turning the
+prototype governance layer into a production-ready district administration
+surface while still preserving the existing classroom workflows.
+
+The next steps would be:
+
+1. **Integrate with Almaa's real identity system**
+   Replace prototype role switching with real authentication, SSO, and
+   district-managed user identities. The current `X-User-Id` and
+   `X-Role-Type` headers are intentionally used only to make role and scope
+   behavior easy to review in the standalone prototype.
+
+2. **Connect to existing classroom records**
+   Keep classrooms as the source of learning activity, but let this governance
+   console manage administrative metadata around them, such as school
+   ownership, academic term assignment, staff role access, and class ownership
+   transfers.
+
+3. **Add production-grade permission policies**
+   Expand the current backend permission helpers into a formal policy layer
+   that can support more district roles, delegated permissions, and stricter
+   audit requirements.
+
+4. **Improve audit review workflows**
+   Add audit detail views, before/after comparisons, filters by
+   actor/resource/date, and export support for district administrators.
+
+5. **Support operational onboarding**
+   Add safer staff onboarding flows, invite-based access, bulk import from
+   SIS/rostering systems, and validation before users receive production
+   access.
+
+6. **Prepare for real deployment**
+   Move from SQLite to a production database, add migrations,
+   environment-based configuration, structured logging, monitoring, and
+   API-level rate limiting.
+
+I intentionally kept these items out of the prototype so the submission stays
+focused on Instruction Set A: district governance, scoped access, class
+ownership, auditability, and reviewer-friendly setup.
 
 ## Supporting documentation
 
